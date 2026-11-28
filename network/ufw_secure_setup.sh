@@ -9,8 +9,8 @@ echo "[SETUP] Backing up sshd_config..."
 sudo cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak.$(date +%s)
 
 # === 1. Read SSH Port ===
-read -p "[INPUT] Please enter new SSH Port (default: 55555): " ssh_port
-ssh_port=${ssh_port:-55555}
+read -p "[INPUT] Please enter SSH Port (default: 22): " ssh_port
+ssh_port=${ssh_port:-22}
 echo "[INFO] Setting SSH Port to $ssh_port"
 
 # Modify SSH Port
@@ -29,6 +29,7 @@ echo "PermitRootLogin $allow_root" | sudo tee -a /etc/ssh/sshd_config
 # === 3. Enable port 80 and 443? ===
 read -p "[INPUT] Open port 80? (y/N): " open_80
 read -p "[INPUT] Open port 443? (y/N): " open_443
+read -p "[INPUT] Drop ICMP (block ping)? (y/N): " drop_icmp
 
 # === 4. Restart SSH ===
 echo "[INFO] Restarting SSH service..."
@@ -59,18 +60,22 @@ fi
 echo "[INFO] Enabling ufw firewall..."
 sudo ufw --force enable
 
-# === 6. Modify ICMP DROP ===
-echo "[INFO] Backing up before.rules..."
-sudo cp /etc/ufw/before.rules /etc/ufw/before.rules.bak.$(date +%s)
+# === 6. Modify ICMP DROP (optional) ===
+if [[ $drop_icmp =~ ^[yY]$ ]]; then
+  echo "[INFO] Backing up before.rules..."
+  sudo cp /etc/ufw/before.rules /etc/ufw/before.rules.bak.$(date +%s)
 
-echo "[INFO] Modifying ICMP echo-request rule to DROP..."
-sudo sed -i '/-A ufw-before-input -p icmp --icmp-type destination-unreachable/s/ACCEPT/DROP/' /etc/ufw/before.rules
-sudo sed -i '/-A ufw-before-input -p icmp --icmp-type time-exceeded/s/ACCEPT/DROP/' /etc/ufw/before.rules
-sudo sed -i '/-A ufw-before-input -p icmp --icmp-type parameter-problem/s/ACCEPT/DROP/' /etc/ufw/before.rules
-sudo sed -i '/-A ufw-before-input -p icmp --icmp-type echo-request/s/ACCEPT/DROP/' /etc/ufw/before.rules
+  echo "[INFO] Modifying ICMP rules to DROP..."
+  sudo sed -i '/-A ufw-before-input -p icmp --icmp-type destination-unreachable/s/ACCEPT/DROP/' /etc/ufw/before.rules
+  sudo sed -i '/-A ufw-before-input -p icmp --icmp-type time-exceeded/s/ACCEPT/DROP/' /etc/ufw/before.rules
+  sudo sed -i '/-A ufw-before-input -p icmp --icmp-type parameter-problem/s/ACCEPT/DROP/' /etc/ufw/before.rules
+  sudo sed -i '/-A ufw-before-input -p icmp --icmp-type echo-request/s/ACCEPT/DROP/' /etc/ufw/before.rules
 
-echo "[INFO] Reloading ufw firewall rules..."
-sudo ufw reload
+  echo "[INFO] Reloading ufw firewall rules..."
+  sudo ufw reload
+else
+  echo "[INFO] Keeping default ICMP rules (ping allowed)"
+fi
 
 # === Completion prompt ===
 echo

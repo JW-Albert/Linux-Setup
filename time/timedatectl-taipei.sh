@@ -1,16 +1,21 @@
 #!/bin/bash
+# Time sync setup for Debian 12+ / Ubuntu 24.04+
 
 set -e  # Exit script if there is an error
 
 clear
 
+echo "[INFO] Checking OS"
+. /etc/os-release
+echo "[INFO] Detected $PRETTY_NAME"
+
 echo "[INFO] Updating apt"
-sudo apt update -y && sudo apt upgrade -y
+sudo apt update
 
 echo "[INFO] Installing systemd-timesyncd"
 sudo apt install systemd-timesyncd -y
 
-echo "[INFO] Installing hwcloc package util-linux-extra"
+echo "[INFO] Installing hwclock package util-linux-extra"
 sudo apt install util-linux-extra -y
 
 echo "[INFO] Setting timezone to Asia/Taipei"
@@ -34,15 +39,17 @@ fi
 echo "[INFO] Setting NTP to Taiwan Standard Time servers"
 sudo sed -i '/^\[Time\]/a NTP=tick.stdtime.gov.tw tock.stdtime.gov.tw time.stdtime.gov.tw watch.stdtime.gov.tw clock.stdtime.gov.tw' /etc/systemd/timesyncd.conf
 
-echo "[INFO] Setting hardware clock to local time"
-sudo timedatectl set-local-rtc 1
+if [ "$ID" = "debian" ]; then
+    echo "[INFO] Setting hardware clock to local time"
+    sudo timedatectl set-local-rtc 1
+fi
 
 echo "[INFO] Restarting timesyncd and enabling NTP sync"
 sudo systemctl restart systemd-timesyncd
 sudo timedatectl set-ntp true
 
 echo "[INFO] Writing system time to hardware clock"
-sudo hwclock -w
+sudo hwclock --systohc
 
 clear
 

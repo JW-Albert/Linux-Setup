@@ -4,8 +4,12 @@ set -e
 
 clear
 
-sudo apt update && sudo apt upgrade -y
+echo "[INFO] Updating apt"
+sudo apt update
 
+clear
+
+echo "[INFO] Installing gcc and g++"
 sudo apt install gcc g++ -y
 
 clear

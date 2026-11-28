@@ -8,8 +8,8 @@ echo "[SETUP] Backing up sshd_config..."
 sudo cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak.$(date +%s)
 
 # === 1. Read SSH Port ===
-read -p "[INPUT] Please enter new SSH Port (default: 55555): " ssh_port
-ssh_port=${ssh_port:-55555}
+read -p "[INPUT] Please enter new SSH Port (default: 22): " ssh_port
+ssh_port=${ssh_port:-22}
 echo "[INFO] Setting SSH Port to $ssh_port"
 
 # Modify SSH Port

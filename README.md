@@ -43,10 +43,14 @@ Linux-Setup/
   2. Taiwan: `mirror.twds.com.tw`
   3. US: `mirrors.kernel.org`
   4. 自訂（輸入主機名稱）
-- 再選擇發行版：`ubuntu` 或 `debian`，自動組成 `http://<鏡像站>/<發行版>`
+- 再選擇發行版：
+  1. `ubuntu`：來源改為 `http://<鏡像站>/ubuntu`
+  2. `debian`：來源改為 `http://<鏡像站>/debian`
+  3. Customized：依偵測到的系統，自行輸入 source 與 security 路徑（可輸入鏡像站上的路徑或完整 URL）
+- security 來源只有在發行版選擇 Customized 時才會變更，其餘情況維持官方 security 伺服器
 - 支援 deb822 格式（`/etc/apt/sources.list.d/ubuntu.sources`、`debian.sources`）與傳統 `/etc/apt/sources.list`
-- Ubuntu：替換 `archive`、`security`、`ports`（ARM 改用 `<鏡像站>/ubuntu-ports`）
-- Debian：替換 `deb.debian.org`、`ftp.*.debian.org`
+- Ubuntu：替換 `archive`、`ports`（ARM 改用 `<source>-ports`）；Customized 時另替換 `security.ubuntu.com`
+- Debian：替換 `deb.debian.org/debian`、`ftp.*.debian.org/debian`；Customized 時另替換 `debian-security`
 - 修改前自動備份，完成後執行 `apt update`
 
 ### 3. SSH 安全設定 (`network/sshd_secure_setup.sh`)
@@ -111,7 +115,7 @@ sudo bash Ubuntu24.sh
 ```
 執行過程會互動詢問：
 - 新密碼
-- apt 鏡像站與發行版
+- apt 鏡像站與發行版（Customized 可自訂 source / security 路徑）
 - SSH 連接埠（預設 22）
 - 是否允許 root 登入（預設 no）
 - 是否開放 80 / 443（預設否）
@@ -155,7 +159,7 @@ bash env/uv.sh
 2. **防火牆啟用**：`ufw_secure_setup.sh` 會啟用 UFW，執行前請確認需要放行的連接埠。
 3. **ICMP 丟棄**：防火牆腳本詢問是否丟棄 ICMP 時選 y，機器將無法被 ping 到（預設 N，不變更）。
 4. **備份檔案**：`sshd_config`、`before.rules`、`timesyncd.conf`、apt 來源檔修改前都會在同目錄備份，並附加時間戳。
-5. **Debian 鏡像站**：選擇 debian 時，`debian-security` 也會指向所選鏡像站，請確認該鏡像站有提供。
+5. **security 來源**：預設維持官方 security 伺服器；若在 Customized 中改用鏡像站，請確認該鏡像站有提供 security 路徑（如 `debian-security`）。
 
 ## 🔍 故障排除
 

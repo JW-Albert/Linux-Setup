@@ -30,27 +30,71 @@ while true; do
     esac
 done
 
+# Build a full URL from user input: keep it if it already has a scheme,
+# otherwise treat it as a path on the selected mirror.
+to_url() {
+    local input="${1%%/}"
+    input="${input#/}"
+    case "$input" in
+        http://*|https://*) echo "$input" ;;
+        *) echo "http://$MIRROR/$input" ;;
+    esac
+}
+
+echo "[INFO] Checking OS"
+. /etc/os-release
+echo "[INFO] Detected $PRETTY_NAME"
+
 echo
 echo "Select distribution:"
 echo "  1. ubuntu"
 echo "  2. debian"
+echo "  3. Customized (enter source and security paths)"
+SECURITY_URL=""
 while true; do
-    read -r -p "Enter choice [1-2]: " choice
+    read -r -p "Enter choice [1-3]: " choice
     case "$choice" in
-        1) DISTRO="ubuntu"; break ;;
-        2) DISTRO="debian"; break ;;
-        *) echo "[WARN] Invalid choice, please enter 1-2." ;;
+        1) DISTRO="ubuntu"; SOURCE_URL="http://$MIRROR/ubuntu"; break ;;
+        2) DISTRO="debian"; SOURCE_URL="http://$MIRROR/debian"; break ;;
+        3)
+            # Customized: distro type follows the detected OS
+            if [ "$ID" = "ubuntu" ] || [ "$ID" = "debian" ]; then
+                DISTRO="$ID"
+            elif [[ " $ID_LIKE " == *" ubuntu "* ]]; then
+                DISTRO="ubuntu"
+            elif [[ " $ID_LIKE " == *" debian "* ]]; then
+                DISTRO="debian"
+            else
+                echo "[ERROR] Customized needs an Ubuntu or Debian based system (detected ID=$ID)."
+                exit 1
+            fi
+
+            if [ "$DISTRO" = "ubuntu" ]; then
+                default_source="ubuntu"; default_security="ubuntu"
+            else
+                default_source="debian"; default_security="debian-security"
+            fi
+
+            echo "[INFO] Enter a path on $MIRROR (e.g. $default_source) or a full URL (http://...)"
+            read -r -p "Source path (default: $default_source): " source_input
+            read -r -p "Security path (default: $default_security): " security_input
+            SOURCE_URL="$(to_url "${source_input:-$default_source}")"
+            SECURITY_URL="$(to_url "${security_input:-$default_security}")"
+            break
+            ;;
+        *) echo "[WARN] Invalid choice, please enter 1-3." ;;
     esac
 done
 
-MIRROR_URL="http://$MIRROR/$DISTRO"
-
 clear
 
-echo "[INFO] Using mirror: $MIRROR_URL"
+echo "[INFO] Source URL:   $SOURCE_URL"
+if [ -n "$SECURITY_URL" ]; then
+    echo "[INFO] Security URL: $SECURITY_URL"
+else
+    echo "[INFO] Security URL: unchanged (official security server)"
+fi
 
-echo "[INFO] Checking OS"
-. /etc/os-release
 if [ "$ID" != "$DISTRO" ]; then
     echo "[WARN] Selected $DISTRO but detected ID=$ID. Continuing anyway."
 fi
@@ -67,18 +111,32 @@ replace_mirror() {
     echo "[INFO] Backing up $file"
     cp "$file" "$file.bak.$(date +%s)"
 
-    echo "[INFO] Pointing apt sources in $file to $MIRROR_URL"
+    echo "[INFO] Pointing apt sources in $file to $SOURCE_URL"
     if [ "$DISTRO" = "ubuntu" ]; then
         sudo sed -i \
-            -e "s|https\?://[a-zA-Z0-9.-]*archive\.ubuntu\.com/ubuntu|$MIRROR_URL|g" \
-            -e "s|https\?://[a-zA-Z0-9.-]*security\.ubuntu\.com/ubuntu|$MIRROR_URL|g" \
-            -e "s|https\?://[a-zA-Z0-9.-]*ports\.ubuntu\.com/ubuntu-ports|$MIRROR_URL-ports|g" \
+            -e "s#https\?://[a-zA-Z0-9.-]*archive\.ubuntu\.com/ubuntu#$SOURCE_URL#g" \
+            -e "s#https\?://[a-zA-Z0-9.-]*ports\.ubuntu\.com/ubuntu-ports#$SOURCE_URL-ports#g" \
             "$file"
+        if [ -n "$SECURITY_URL" ]; then
+            echo "[INFO] Pointing security sources in $file to $SECURITY_URL"
+            sudo sed -i \
+                -e "s#https\?://[a-zA-Z0-9.-]*security\.ubuntu\.com/ubuntu#$SECURITY_URL#g" \
+                "$file"
+        fi
     else
+        # Match only the main archive path ("debian" followed by space, "/" or end
+        # of line) so that ".../debian-security" is left alone.
         sudo sed -i \
-            -e "s|https\?://deb\.debian\.org/debian\b|$MIRROR_URL|g" \
-            -e "s|https\?://ftp\.[a-zA-Z0-9.-]*debian\.org/debian\b|$MIRROR_URL|g" \
+            -e "s#https\?://deb\.debian\.org/debian\([[:space:]/]\|\$\)#$SOURCE_URL\1#g" \
+            -e "s#https\?://ftp\.[a-zA-Z0-9.-]*debian\.org/debian\([[:space:]/]\|\$\)#$SOURCE_URL\1#g" \
             "$file"
+        if [ -n "$SECURITY_URL" ]; then
+            echo "[INFO] Pointing security sources in $file to $SECURITY_URL"
+            sudo sed -i \
+                -e "s#https\?://security\.debian\.org/debian-security#$SECURITY_URL#g" \
+                -e "s#https\?://deb\.debian\.org/debian-security#$SECURITY_URL#g" \
+                "$file"
+        fi
     fi
 }
 
@@ -96,4 +154,7 @@ sudo apt update
 
 clear
 
-echo "[INFO] apt sources now point to $MIRROR_URL"
+echo "[INFO] apt sources now point to $SOURCE_URL"
+if [ -n "$SECURITY_URL" ]; then
+    echo "[INFO] security sources now point to $SECURITY_URL"
+fi

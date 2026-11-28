@@ -5,16 +5,24 @@ set -e  # Exit script if there is an error
 clear
 
 echo "[INFO] Updating apt"
-sudo apt update && sudo apt upgrade -y
+sudo apt update
+
+clear
 
 echo "[INFO] Installing wget"
 sudo apt install -y wget
 
+clear
+
 echo "[INFO] Installing Docker (includes Docker Compose plugin)"
 wget -qO- https://get.docker.com | sudo bash
 
+clear
+
 echo "[INFO] Setting Docker to start automatically on boot"
 sudo systemctl enable docker
+
+clear
 
 echo "[INFO] Docker version"
 sudo docker -v

@@ -10,6 +10,7 @@ Linux-Setup/
 ├── apt/
 │   └── apt_mirror.sh            # 互動式切換 apt 鏡像站（Ubuntu / Debian）
 ├── network/
+│   ├── ssh_keygen.sh            # 互動式產生 SSH 金鑰，可選擇寫入 authorized_keys
 │   ├── sshd_secure_setup.sh     # 單獨的 SSH 安全設定
 │   └── ufw_secure_setup.sh      # SSH 設定 + UFW 防火牆（可選 ICMP 丟棄）
 ├── time/
@@ -57,6 +58,15 @@ Linux-Setup/
 - 備份 `sshd_config`
 - 自訂 SSH 連接埠（預設 22）與 root 登入策略（預設 no）
 - 重新啟動 SSH 服務
+
+### 3-1. SSH 金鑰產生 (`network/ssh_keygen.sh`)
+- 為目前使用者產生 SSH 金鑰（請勿以 sudo 執行，否則會產生在 root 的家目錄）
+- 可選擇金鑰類型：`ed25519`（預設）、`rsa 4096`、`ecdsa 521`
+- 可自訂金鑰檔名（預設 `id_<類型>`）：只輸入名稱會存到 `~/.ssh/`，輸入路徑則照路徑存放
+- 檔案已存在時詢問是否覆寫（預設否）
+- 可自訂註解（預設 `使用者@主機名稱`），密碼由 `ssh-keygen` 詢問（留空即無密碼）
+- 可選擇是否將公鑰加入 `~/.ssh/authorized_keys`（預設否，已存在則略過），並自動設定 `700` / `600` 權限
+- 完成後顯示指紋與公鑰內容
 
 ### 4. SSH + UFW 防火牆設定 (`network/ufw_secure_setup.sh`)
 - 包含上述 SSH 設定
@@ -125,6 +135,9 @@ sudo bash Ubuntu24.sh
 ```bash
 # 切換 apt 鏡像站
 sudo bash apt/apt_mirror.sh
+
+# 產生 SSH 金鑰（勿使用 sudo）
+bash network/ssh_keygen.sh
 
 # 只設定 SSH
 bash network/sshd_secure_setup.sh

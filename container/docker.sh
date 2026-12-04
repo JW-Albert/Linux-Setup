@@ -22,6 +22,9 @@ clear
 echo "[INFO] Setting Docker to start automatically on boot"
 sudo systemctl enable docker
 
+# 加入群組
+sudo usermod -aG docker "$USER"
+
 clear
 
 echo "[INFO] Docker version"

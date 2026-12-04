@@ -22,7 +22,9 @@ clear
 echo "[INFO] Setting Docker to start automatically on boot"
 sudo systemctl enable docker
 
-# 加入群組
+clear
+
+echo "[INFO] Add user into docker group"
 sudo usermod -aG docker "$USER"
 
 clear
